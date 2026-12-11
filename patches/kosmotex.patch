@@ -1,0 +1,79 @@
+diff --git a/texk/web2c/lib/openclose.c b/texk/web2c/lib/openclose.c
+index 1b84333..7c02101 100644
+--- a/texk/web2c/lib/openclose.c
++++ b/texk/web2c/lib/openclose.c
+@@ -11,6 +11,7 @@
+ #ifdef PTEX
+ #include <ptexenc/ptexenc.h>
+ #endif
++#include "kosmotex-checkpoint.c" /* KosmoTeX page checkpoints */
+ 
+ #ifdef _WIN32
+ static int fsyscp_remove(char *s)
+@@ -360,6 +361,8 @@ open_input (FILE **f_ptr, int filefmt, const_string fopen_mode)
+ 
+     if (*f_ptr) {
+         recorder_record_input (nameoffile + 1);
++        if (filefmt == kpse_tex_format)
++            kosmotex_track (*f_ptr, nameoffile + 1, 0);
+ 
+         /* If we just opened a TFM file, we have to read the first
+            byte, to pretend we're Pascal.  See tex.ch and mp.ch.
+@@ -471,6 +474,7 @@ open_output (FILE **f_ptr, const_string fopen_mode)
+             strcpy (nameoffile + 1, fname);
+         }
+         recorder_record_output (fname);
++        kosmotex_track (*f_ptr, fname, 1);
+     }
+     if (fname != nameoffile +1)
+         free(fname);
+@@ -486,6 +490,7 @@ close_file (FILE *f)
+      never been opened.  */
+   if (!f)
+     return;
++  kosmotex_untrack (f);
+     
+ #ifdef PTEX
+ #ifdef WIN32
+diff --git a/texk/web2c/pdftexdir/pdftex.defines b/texk/web2c/pdftexdir/pdftex.defines
+index e98266c..1e83c63 100644
+--- a/texk/web2c/pdftexdir/pdftex.defines
++++ b/texk/web2c/pdftexdir/pdftex.defines
+@@ -135,6 +135,7 @@ with this program.  If not, see <http://www.gnu.org/licenses/>.
+ 
+ { functions from writezip.c }
+ @define procedure writezip();
++@define procedure kosmotexcheckpoint;
+ 
+ { functions from avlstuff.c }
+ @define procedure avlputobj();
+diff --git a/texk/web2c/pdftexdir/pdftex.web b/texk/web2c/pdftexdir/pdftex.web
+index 9130489..368d80f 100644
+--- a/texk/web2c/pdftexdir/pdftex.web
++++ b/texk/web2c/pdftexdir/pdftex.web
+@@ -19804,9 +19804,10 @@ will call |dvi_ship_out|, which is the \TeX\ original |ship_out|.
+ @p procedure ship_out(p:pointer); {output the box |p|}
+ begin
+     fix_pdfoutput;
+-    if pdf_output > 0 then
+-        pdf_ship_out(p, true)
+-    else
++    if pdf_output > 0 then begin
++        pdf_ship_out(p, true);
++        kosmotexcheckpoint; {KosmoTeX: checkpoint after each page}
++    end else
+         dvi_ship_out(p);
+ end;
+ 
+diff --git a/texk/web2c/texmfmp.h b/texk/web2c/texmfmp.h
+index f5b8cce..85849e0 100644
+--- a/texk/web2c/texmfmp.h
++++ b/texk/web2c/texmfmp.h
+@@ -3,6 +3,7 @@
+    output by web2c.  */
+ 
+ #include "cpascal.h"
++extern void kosmotexcheckpoint (void); /* KosmoTeX page checkpoints */
+ #include <kpathsea/c-pathch.h> /* for IS_DIR_SEP, used in the change files */
+ #include <kpathsea/tex-make.h> /* for kpse_make_tex_discard_errors */
+ 
