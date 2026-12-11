@@ -1,5 +1,5 @@
 diff --git a/texk/web2c/lib/openclose.c b/texk/web2c/lib/openclose.c
-index 1b84333..7c02101 100644
+index 1b84333..4b66b86 100644
 --- a/texk/web2c/lib/openclose.c
 +++ b/texk/web2c/lib/openclose.c
 @@ -11,6 +11,7 @@
@@ -15,7 +15,7 @@ index 1b84333..7c02101 100644
      if (*f_ptr) {
          recorder_record_input (nameoffile + 1);
 +        if (filefmt == kpse_tex_format)
-+            kosmotex_track (*f_ptr, nameoffile + 1, 0);
++            kosmotextrack (*f_ptr, nameoffile + 1, 0);
  
          /* If we just opened a TFM file, we have to read the first
             byte, to pretend we're Pascal.  See tex.ch and mp.ch.
@@ -23,7 +23,7 @@ index 1b84333..7c02101 100644
              strcpy (nameoffile + 1, fname);
          }
          recorder_record_output (fname);
-+        kosmotex_track (*f_ptr, fname, 1);
++        kosmotextrack (*f_ptr, fname, 1);
      }
      if (fname != nameoffile +1)
          free(fname);
@@ -65,6 +65,31 @@ index 9130489..368d80f 100644
          dvi_ship_out(p);
  end;
  
+diff --git a/texk/web2c/synctexdir/synctex.c b/texk/web2c/synctexdir/synctex.c
+index 28a6658..3880fa0 100644
+--- a/texk/web2c/synctexdir/synctex.c
++++ b/texk/web2c/synctexdir/synctex.c
+@@ -539,6 +539,8 @@ static inline int synctex_record_input(integer tag, char *name);
+ static const char *synctex_suffix = ".synctex";
+ static const char *synctex_suffix_gz = ".gz";
+ static const char *synctex_suffix_busy = "(busy)";
++extern int kosmotexenabled(void); /* KosmoTeX page checkpoints */
++extern void kosmotextrack(FILE *, const char *, int);
+ 
+ /*  for DIR_SEP_STRING */
+ #   include <kpathsea/c-pathch.h>
+@@ -697,8 +699,11 @@ static void *synctex_dot_open(void)
+             strcat(the_busy_name, synctex_suffix);
+             /*  Initialize SYNCTEX_NO_GZ with the content of \synctex to let the user choose the format. */
+             strcat(the_busy_name, synctex_suffix_busy);
++            /* KosmoTeX: a checkpoint can resume a plain file only */
++            if (kosmotexenabled()) SYNCTEX_NO_GZ = SYNCTEX_YES;
+             if (SYNCTEX_NO_GZ) {
+                 SYNCTEX_FILE = fopen(the_busy_name, FOPEN_W_MODE);
++                kosmotextrack((FILE *) SYNCTEX_FILE, the_busy_name, 1);
+                 synctex_ctxt.fprintf = (synctex_fprintf_t) (&fprintf);
+             } else {
+                 SYNCTEX_FILE = gzopen(the_busy_name, FOPEN_WBIN_MODE);
 diff --git a/texk/web2c/texmfmp.h b/texk/web2c/texmfmp.h
 index f5b8cce..85849e0 100644
 --- a/texk/web2c/texmfmp.h
