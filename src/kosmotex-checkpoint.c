@@ -269,11 +269,14 @@ kosmotex_restore (const off_t *positions)
   }
 }
 
+/* TeX's own outcome: 0 spotless, 1 warnings, 2 errors, 3 fatal. */
+extern unsigned char history;
+
 static void
 kosmotex_end (void)
 {
   if (kosmotexenabled ())
-    kosmotex_report_line ("end\t%ld\n", (long) getpid (), 0);
+    kosmotex_report_line ("end\t%ld\t%ld\n", (long) getpid (), (long) history);
 }
 
 static void

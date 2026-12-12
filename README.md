@@ -43,7 +43,7 @@ Tab-separated. Only the process that is typesetting writes, so lines never inter
 | `checkpoint PAGE PID N` | A checkpoint after PAGE pages. The next N lines are `in` or `out`, a byte offset, and a path |
 | `drop PID` | The engine ended this checkpoint to stay within the limit |
 | `run PID PAGE` | A resumed run started from the checkpoint at PAGE |
-| `end PID` | The run finished, successfully or not; its log says which |
+| `end PID HISTORY` | The run finished. HISTORY is TeX's outcome: 0 clean, 1 warnings, 2 errors, 3 fatal; like pdfTeX, 2 or more is a failed run |
 
 ## Building
 
